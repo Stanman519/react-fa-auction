@@ -52,10 +52,35 @@ export const getMatchups =
         multiLoader: [...(getState().ui.multiLoader ?? []), "con-matchups"],
       }),
     );
-    let response = await GeneralApiSvc.getMatchups(year, sub);
+    const clearLoader = () =>
+      dispatch(
+        updateUI({
+          multiLoader: [
+            ...(getState().ui.multiLoader?.filter(
+              (l) => l !== "con-matchups",
+            ) ?? []),
+          ],
+        }),
+      );
+    let response;
+    try {
+      response = await GeneralApiSvc.getMatchups(year, sub);
+    } catch (e: any) {
+      clearLoader();
+      dispatch(
+        updateUI({
+          modal: "error",
+          errorText: e?.message || "Couldn't load this week's matchups.",
+        }),
+      );
+      return;
+    }
     const state = getState().confidence;
     let savedPicks = false;
-    if (response.matchups.every((m) => m.pick)) {
+    if (
+      response.matchups.length > 0 &&
+      response.matchups.every((m) => m.pick)
+    ) {
       savedPicks = true;
       response.matchups.forEach((m) => {
         if (m.pick?.choice === m.left.id) m.chosenTeamLocal = m.left;
@@ -72,14 +97,7 @@ export const getMatchups =
         props: response.props,
       }),
     );
-    dispatch(
-      updateUI({
-        multiLoader: [
-          ...(getState().ui.multiLoader?.filter((l) => l !== "con-matchups") ??
-            []),
-        ],
-      }),
-    );
+    clearLoader();
   };
 
 export const getError =
@@ -102,6 +120,19 @@ export const getConfidenceResults =
     let response = await GeneralApiSvc.getConfidenceResults(
       year ?? lastYear + 1,
     );
+    if (!response) {
+      dispatch(
+        updateUI({
+          multiLoader: [
+            ...(getState().ui.multiLoader?.filter((l) => l !== "con-results") ??
+              []),
+          ],
+          modal: "error",
+          errorText: "Couldn't load standings. Try refreshing.",
+        }),
+      );
+      return;
+    }
     const state = getState().confidence;
     if (year === -1 && state.picks?.demoPicks) {
       response.push({
@@ -112,15 +143,19 @@ export const getConfidenceResults =
             week: 1,
             //@ts-ignore
             results: state.matchups.map((m, i) => {
-              const pickedTeam = [m.left, m.right].find((tm) => tm.id === m.pick?.choice);
+              const pickedTeam = [m.left, m.right].find(
+                (tm) => tm.id === m.pick?.choice,
+              );
               return {
                 ownerId: -1,
                 matchupId: m.id,
                 points: m.pick?.points,
-                pickTeam: pickedTeam ? {
-                  id: pickedTeam.id,
-                  name: pickedTeam.name,
-                } : undefined,
+                pickTeam: pickedTeam
+                  ? {
+                      id: pickedTeam.id,
+                      name: pickedTeam.name,
+                    }
+                  : undefined,
                 correct: false,
                 id: i,
               };
@@ -131,9 +166,7 @@ export const getConfidenceResults =
     }
     // Calculate scores for all players in demo mode (both fake players and user)
     if (year === -1) {
-
       response.forEach((r) => {
-
         var totalPoints = 0;
         r.weeklyResults.forEach((w) => {
           var pts = 0;
@@ -142,12 +175,16 @@ export const getConfidenceResults =
             if (mup && mup.winner) {
               // If pickTeam doesn't have an id, find it by name from the matchup
               if (!gm.pickTeam?.id && gm.pickTeam?.name) {
-                const teamWithId = [mup.left, mup.right].find(t => t.name === gm.pickTeam?.name);
+                const teamWithId = [mup.left, mup.right].find(
+                  (t) => t.name === gm.pickTeam?.name,
+                );
                 if (teamWithId) {
                   gm.pickTeam.id = teamWithId.id;
                 }
               }
-              console.log(`  Matchup ${gm.matchupId}: picked=${gm.pickTeam?.id} (${gm.pickTeam?.name}), winner=${mup.winner?.id} (${mup.winner?.name})`);
+              console.log(
+                `  Matchup ${gm.matchupId}: picked=${gm.pickTeam?.id} (${gm.pickTeam?.name}), winner=${mup.winner?.id} (${mup.winner?.name})`,
+              );
               gm.correct = gm.pickTeam?.id === mup.winner?.id;
               if (gm.correct) pts += gm.points;
             }
@@ -156,7 +193,6 @@ export const getConfidenceResults =
           totalPoints = pts;
         });
         r.totalPoints = totalPoints;
-
       });
     }
     if (year === -1) {
@@ -234,7 +270,13 @@ export const makePropChoice =
   };
 
 export const adminAddNewMatchup =
-  (teams: NflTeam[], matchups: NewMatchup[], week: number, year: number, userSub: string) =>
+  (
+    teams: NflTeam[],
+    matchups: NewMatchup[],
+    week: number,
+    year: number,
+    userSub: string,
+  ) =>
   async (): Promise<any> => {
     if (teams.length === 0 || matchups.length === 0 || week <= 0 || !userSub)
       return;
@@ -253,7 +295,12 @@ export const adminAddNewMatchup =
   };
 
 export const submitMyPicks =
-  (locMatchups: NflMatchup[], points: number[], localProps: Prop[], userSub: string) =>
+  (
+    locMatchups: NflMatchup[],
+    points: number[],
+    localProps: Prop[],
+    userSub: string,
+  ) =>
   async (dispatch: Function, getState: () => RootState): Promise<any> => {
     const { owner } = getState().profile;
     const { confidence } = getState();
@@ -265,60 +312,70 @@ export const submitMyPicks =
     )
       return;
     dispatch(updateUI({ button: "conf-pick-submit" }));
-    const submitPicks: PickSubmission[] = locMatchups.map((m, index) => {
-      return {
-        matchupId: m.id,
-        ownerId: owner.ownerId,
-        choice: m.chosenTeamLocal?.id ?? 0,
-        points: points[index],
+    try {
+      const submitPicks: PickSubmission[] = locMatchups.map((m, index) => {
+        return {
+          matchupId: m.id,
+          ownerId: owner.ownerId,
+          choice: m.chosenTeamLocal?.id ?? 0,
+          points: points[index],
+        };
+      });
+      const propPicks: ExtraPick[] = localProps.map((p) => {
+        return {
+          ownerId: owner.ownerId,
+          propId: p.id ?? -1,
+          choice: p.localChoice ?? "X",
+        };
+      });
+      const body: NflPickSubmissionBody = {
+        picks: submitPicks,
+        props: propPicks,
       };
-    });
-    const propPicks: ExtraPick[] = localProps.map((p) => {
-      return {
-        ownerId: owner.ownerId,
-        propId: p.id ?? -1,
-        choice: p.localChoice ?? "X",
-      };
-    });
-    const body: NflPickSubmissionBody = {
-      picks: submitPicks,
-      props: propPicks,
-    };
-    const response = await GeneralApiSvc.submitPicks(body, userSub);
+      const response = await GeneralApiSvc.submitPicks(body, userSub);
 
-    if (response.success) {
-      dispatch(
-        updateUI({ button: undefined, modal: "confidence-submit-success" }),
-      );
-      const { props, matchups, picks } = confidence;
-      let newMatchups = [...matchups];
-      let newProps = [...props];
-      newMatchups.forEach((m) => {
-        m.choice = m.chosenTeamLocal?.id;
-      });
-      newProps.forEach((p) => {
-        const i = propPicks.findIndex((pp) => pp.propId == p.id);
-        if (i >= 0) p.pick = propPicks[i];
-      });
-      const newPicks = { savedPicks: true };
-      dispatch(
-        updateCofidence({
-          ...confidence,
-          matchups: newMatchups,
-          props: newProps,
-          picks: newPicks,
-        }),
-      );
-    } else {
-      dispatch(updateUI({ button: undefined }));
+      if (response.success) {
+        dispatch(
+          updateUI({ button: undefined, modal: "confidence-submit-success" }),
+        );
+        const { props, matchups, picks } = confidence;
+        let newMatchups = [...matchups];
+        let newProps = [...props];
+        newMatchups.forEach((m) => {
+          m.choice = m.chosenTeamLocal?.id;
+        });
+        newProps.forEach((p) => {
+          const i = propPicks.findIndex((pp) => pp.propId == p.id);
+          if (i >= 0) p.pick = propPicks[i];
+        });
+        const newPicks = { savedPicks: true };
+        dispatch(
+          updateCofidence({
+            ...confidence,
+            matchups: newMatchups,
+            props: newProps,
+            picks: newPicks,
+          }),
+        );
+      } else {
+        dispatch(updateUI({ button: undefined }));
+        dispatch(
+          updateUI({
+            modal: "error",
+            errorText:
+              response.errorMsg ||
+              (typeof response.data === "string"
+                ? response.data
+                : "There was a problem submitting your picks."),
+          }),
+        );
+      }
+    } catch (e: any) {
       dispatch(
         updateUI({
+          button: undefined,
           modal: "error",
-          errorText:
-            response.errorMsg ||
-            (typeof response.data === "string"
-              ? response.data
-              : "There was a problem submitting your picks."),
+          errorText: e?.message || "There was a problem submitting your picks.",
         }),
       );
     }
@@ -342,8 +399,19 @@ export const getCommunityStats =
   () =>
   async (dispatch: Function, getState: () => RootState): Promise<any> => {
     const { confidence } = getState();
-    const { year, week } = getState().confidence.matchups[0];
+    const first = confidence.matchups[0];
+    if (!first) return;
+    const { year, week } = first;
     const response = await GeneralApiSvc.getCommunityStats(year, week);
+    if (!response) {
+      dispatch(
+        updateUI({
+          modal: "error",
+          errorText: "Community picks unlock once the games are locked.",
+        }),
+      );
+      return;
+    }
     await dispatch(
       updateCofidence({ ...confidence, communityStats: response }),
     );
@@ -354,9 +422,13 @@ export const submitDemoPicks =
   (thisWeekPoints: ConfidenceWeekPointsMap) =>
   async (dispatch: Function, getState: () => RootState): Promise<any> => {
     const { confidence } = getState();
-    const { year, week } = getState().confidence.matchups[0];
+    const first = confidence.matchups[0];
+    if (!first) return;
+    const { year, week } = first;
     const response = await GeneralApiSvc.getCommunityStats(year, week);
-    dispatch(updateCofidence({ ...confidence, communityStats: response }));
+    dispatch(
+      updateCofidence({ ...confidence, communityStats: response ?? [] }),
+    );
     //go through demo matchups, pick a random winner, pick random prop winner, hopefully everything else just falls into place?
     const newMatchups = [...confidence.matchups];
     newMatchups.forEach((m, i) => {

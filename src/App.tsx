@@ -25,6 +25,7 @@ import AuctionRosters from "./app/components/AuctionRosters";
 import { useAuth0 } from "@auth0/auth0-react";
 import { useDispatch } from "react-redux";
 import { synchronizeAuth0WithDbLogin } from "./app/redux/actions/LoginActions";
+import { LinkAccountDialog } from "./app/components/LinkAccountDialog";
 import { useAppSelector } from "./app/hooks";
 import ConfidenceHome from "./app/components/confidence/ConfidenceHome";
 import { AuctionTeamSalaryCapsSlab } from "./app/components/AuctionTeamSalaryCapsSlab";
@@ -68,6 +69,7 @@ function AppRoutes() {
       style={{ backgroundColor: theme.palette.background.default }}
     >
       {showCrt && <CrtOverlay />}
+      <LinkAccountDialog />
       <Routes>
         <Route path="/landing" element={<LandingPage />} />
         <Route path="/auth-callback" element={<AuthCallback />} />

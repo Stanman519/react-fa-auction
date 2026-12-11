@@ -1,6 +1,7 @@
 import { Draggable } from "@hello-pangea/dnd";
 import React, { useEffect, useRef } from "react";
 import {
+  Alert,
   Box,
   Button,
   Card,
@@ -17,6 +18,8 @@ import { useAppSelector } from "../../../hooks";
 import GeneralApiSvc from "../../../services/GeneralApiSvc";
 import { useAuth0 } from "@auth0/auth0-react";
 import { AdminPanel } from "./AdminPanel";
+import { useDispatch } from "react-redux";
+import { getMatchups } from "../../../redux/actions/ConfidenceActions";
 
 interface stateRadio {
   id?: number;
@@ -27,11 +30,20 @@ export const DecideMatchups = (): JSX.Element => {
   const { matchups } = useAppSelector((state) => state.confidence);
   const [value, setValue] = React.useState<stateRadio[]>([]);
   const { user } = useAuth0();
-  console.log("matchups", matchups);
+  const dispatch = useDispatch();
+  const [status, setStatus] = React.useState<{ ok: boolean; msg: string }>();
+
+  // Load the current week on open; previously this was empty until
+  // "See Matchups" was clicked in Add Matchups.
+  useEffect(() => {
+    if (user) dispatch(getMatchups(user) as any);
+  }, [user]);
+
+  // Radio values are team ids (strings) — the route expects an int team id.
   useEffect(() => {
     setValue(
       matchups.map((m) => {
-        return { id: m.id, value: m.left.tricode };
+        return { id: m.id, value: String(m.winner?.id ?? m.left.id) };
       }),
     );
   }, [matchups]);
@@ -41,20 +53,26 @@ export const DecideMatchups = (): JSX.Element => {
       alert("Please log in to submit results");
       return;
     }
-    const winningTricode = value.find((m) => m.id === matchupId)?.value;
-    if (!winningTricode) return;
-    await GeneralApiSvc.setWinnerForMatchup(
-      matchupId,
-      winningTricode,
-      user.sub,
-    );
+    const winningTeamId = value.find((m) => m.id === matchupId)?.value;
+    if (!winningTeamId) return;
+    try {
+      await GeneralApiSvc.setWinnerForMatchup(matchupId, winningTeamId, user.sub);
+      setStatus({ ok: true, msg: `Winner saved for matchup ${matchupId}.` });
+    } catch (e: any) {
+      setStatus({ ok: false, msg: e?.message || "Failed to save winner." });
+    }
   };
   const setCurrentMatchup = async (matchupId: number) => {
     if (!user?.sub) {
       alert("Please log in to set current matchup");
       return;
     }
-    await GeneralApiSvc.setCurrentMatchup(matchupId, user.sub);
+    try {
+      await GeneralApiSvc.setCurrentMatchup(matchupId, user.sub);
+      setStatus({ ok: true, msg: `Matchup ${matchupId} set as current game.` });
+    } catch (e: any) {
+      setStatus({ ok: false, msg: e?.message || "Failed to set current game." });
+    }
   };
   const handleChange = (
     event: React.ChangeEvent<HTMLInputElement>,
@@ -65,6 +83,14 @@ export const DecideMatchups = (): JSX.Element => {
   };
   return (
     <AdminPanel title="Decide Matchups">
+      {status && (
+        <Alert severity={status.ok ? "success" : "error"} onClose={() => setStatus(undefined)}>
+          {status.msg}
+        </Alert>
+      )}
+      {!matchups?.some((m) => !m.pickable) && (
+        <Box className="m-1">No locked matchups this week. Lock picks first.</Box>
+      )}
       {matchups
         ?.filter((m) => !m.pickable)
         ?.map((m, i) => (
@@ -76,16 +102,16 @@ export const DecideMatchups = (): JSX.Element => {
             <RadioGroup
               aria-labelledby="demo-controlled-radio-buttons-group"
               name="controlled-radio-buttons-group"
-              value={value.find((v) => v.id === m.id)?.value ?? m.left.tricode}
+              value={value.find((v) => v.id === m.id)?.value ?? String(m.left.id)}
               onChange={(e) => handleChange(e, m.id)}
             >
               <FormControlLabel
-                value={m.left.id}
+                value={String(m.left.id)}
                 control={<Radio />}
                 label={m.left.name}
               />
               <FormControlLabel
-                value={m.right.id}
+                value={String(m.right.id)}
                 control={<Radio />}
                 label={m.right.name}
               />

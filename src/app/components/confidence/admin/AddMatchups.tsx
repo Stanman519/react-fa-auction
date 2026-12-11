@@ -1,5 +1,5 @@
 import React, { useEffect } from "react";
-import { Button, Input, TextField, Select, MenuItem, Box } from "@mui/material";
+import { Alert, Button, Input, TextField, Select, MenuItem, Box } from "@mui/material";
 import { NflMatchup, NflTeam } from "../../../models/ConfidenceDTOs";
 import GeneralApiSvc from "../../../services/GeneralApiSvc";
 import { AddMatchupTeamSelector } from "./AddMatchupTeamSelector";
@@ -21,8 +21,10 @@ export interface NewMatchup {
 }
 
 export const AddMatchups = (): JSX.Element => {
-  const [year, setYear] = React.useState<number>(0);
-  const [week, setWeek] = React.useState<number>(0);
+  // Pools are keyed by the calendar year of the playoff games (Jan 2027 → 2027).
+  const [year, setYear] = React.useState<number>(new Date().getFullYear());
+  const [week, setWeek] = React.useState<number>(1);
+  const [status, setStatus] = React.useState<{ ok: boolean; msg: string }>();
   const [teams, setTeams] = React.useState<NflTeam[]>([]);
   const { owner, authSynchronized } = useAppSelector((state) => state.profile);
   const { matchups, nflTeams } = useAppSelector((state) => state.confidence);
@@ -65,6 +67,11 @@ export const AddMatchups = (): JSX.Element => {
 
   return (
     <AdminPanel title="Add Matchups">
+      {status && (
+        <Alert severity={status.ok ? "success" : "error"} onClose={() => setStatus(undefined)}>
+          {status.msg}
+        </Alert>
+      )}
       {teams.length > 0 &&
         newMatchups.map((nm, index) => (
           <AddMatchupTeamSelector
@@ -115,10 +122,24 @@ export const AddMatchups = (): JSX.Element => {
 
       <Button
         variant="outlined"
-        onClick={() =>
-          user?.sub &&
-          dispatch(adminAddNewMatchup(teams, newMatchups, week, year, user.sub))
-        }
+        onClick={async () => {
+          if (!user?.sub) return;
+          const complete = newMatchups.filter((m) => m.left && m.right);
+          if (complete.length === 0 || complete.some((m) => m.left === m.right)) {
+            setStatus({ ok: false, msg: "Pick two different teams for every matchup." });
+            return;
+          }
+          if (!year || week < 1 || week > 4) {
+            setStatus({ ok: false, msg: "Year required; week must be 1-4 (WC, DIV, CONF, SB)." });
+            return;
+          }
+          try {
+            await (dispatch(adminAddNewMatchup(teams, complete, week, year, user.sub)) as any);
+            setStatus({ ok: true, msg: `Saved ${complete.length} matchups for ${year} week ${week}.` });
+          } catch (e: any) {
+            setStatus({ ok: false, msg: e?.message || "Failed to save matchups." });
+          }
+        }}
         disabled={!user?.sub}
       >
         SAVE TO DB
@@ -131,9 +152,17 @@ export const AddMatchups = (): JSX.Element => {
       <Button
         color="error"
         sx={{ margin: 4 }}
-        onClick={() =>
-          user?.sub && dispatch(makeMatchupsUnpickable(user.sub, year))
-        }
+        onClick={async () => {
+          if (!user?.sub) return;
+          if (!window.confirm(`Lock ALL ${year} matchups and props? Picks close immediately.`)) return;
+          try {
+            await (dispatch(makeMatchupsUnpickable(user.sub, year)) as any);
+            setStatus({ ok: true, msg: `Locked all ${year} matchups.` });
+            dispatch(getMatchups(user, year));
+          } catch (e: any) {
+            setStatus({ ok: false, msg: e?.message || "Failed to lock matchups." });
+          }
+        }}
         disabled={!user?.sub}
       >
         LOCK ALL MATCHUPS

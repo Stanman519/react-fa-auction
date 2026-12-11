@@ -62,7 +62,9 @@ export function DragableMatchups({
     if (isDemo) {
       if (matchups.length === 0 || matchups.some((m) => m.year != -1))
         dispatch(getMatchups({}, -1));
-    } else if (user && !matchups.some((m) => m.year > 0)) {
+    } else if (user) {
+      // Always refetch on mount: a new round may have been posted (or the week
+      // locked) since the store was last filled.
       dispatch(getMatchups(user));
     }
   }, [user, isDemo]);

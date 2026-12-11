@@ -24,13 +24,14 @@ export const updateLoginInfo = (profile: LoginState): LoginAction => {
 };
 
 export const synchronizeAuth0WithDbLogin =
-  (user: User) => async (dispatch: Function, getState: () => RootState) => {
+  (user: User, createSeparate = false) =>
+  async (dispatch: Function, getState: () => RootState) => {
     const { profile } = getState();
     const { overUnders } = getState();
 
     console.log("[synchronizeAuth0WithDbLogin] Calling API...");
     try {
-      const dbUser = await GeneralApiSvc.synchronizeAuth(user);
+      const dbUser = await GeneralApiSvc.synchronizeAuth(user, createSeparate);
       console.log("[synchronizeAuth0WithDbLogin] API returned dbUser:", dbUser);
 
       var pool = dbUser.pools
@@ -55,6 +56,7 @@ export const synchronizeAuth0WithDbLogin =
         authSynchronized: true,
         authUser: user,
         authError: undefined,
+        linkRequired: undefined,
       };
 
       console.log("[synchronizeAuth0WithDbLogin] Dispatching updated profile:", updatedProfile);
@@ -75,6 +77,18 @@ export const synchronizeAuth0WithDbLogin =
         console.error("[synchronizeAuth0WithDbLogin] Chat connect failed:", chatErr);
       }
     } catch (err: any) {
+      // New login whose email matches an existing profile: LinkAccountDialog takes over.
+      const data = err?.response?.data;
+      if (err?.status === 409 && data?.code === "LINK_REQUIRED") {
+        dispatch(
+          updateLoginInfo({
+            ...getState().profile,
+            authError: undefined,
+            linkRequired: data.existingProvider || "unknown",
+          }),
+        );
+        return;
+      }
       // Render may be cold-starting (takes up to 45s) or API is down — surface so user sees retry UI instead of infinite spinner
       console.error("[synchronizeAuth0WithDbLogin] API failed:", err);
       dispatch(updateLoginInfo({ ...profile, authError: err?.message ?? "Login failed" }));

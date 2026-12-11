@@ -199,7 +199,7 @@ function ResponsiveAppBar() {
                 >
                   Log out
                 </MenuItem>
-                {user?.sub?.includes("118311468702754688467") && (
+                {owner?.premium && (
                   <MenuItem
                     sx={{ justifyContent: "flex-end" }}
                     onClick={() => navigate("/admin")}

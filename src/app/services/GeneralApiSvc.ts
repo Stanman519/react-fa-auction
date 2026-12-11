@@ -88,44 +88,41 @@ export interface OverUnderPick {
   lineAdjustment: number;
 }
 
-function determineSuccessOrErrorMsg<Type>(
-  res: AxiosResponse | AxiosError,
+export function determineSuccessOrErrorMsg<Type>(
+  res: AxiosResponse | AxiosError | Error | undefined | null,
 ): GenericResponse<Type> {
-  if (axios.isAxiosError(res)) {
-    // Handle the case where the response is an AxiosError
-    if (res.response) {
-      const response = res.response as AxiosResponse;
-
-      // Handle authentication/authorization errors
-      if (response.status === 401) {
-        return {
-          success: false,
-          errorMsg: "Please log in to perform this action.",
-        };
-      }
-      if (response.status === 403) {
-        return {
-          success: false,
-          errorMsg: "You are not authorized to perform this action.",
-        };
-      }
-
-      const errorMsg =
-        response.data?.friendlyMessage ||
-        response.data?.Message ||
-        "There was an error with the request.";
-      return { success: false, errorMsg: errorMsg };
-    } else {
-      // AxiosError without a response (network error)
-      return {
-        success: false,
-        errorMsg: "Network error occurred.",
-      };
-    }
-  } else {
-    // Handle the case where the response is an AxiosResponse
+  // Success = a plain AxiosResponse with a 2xx status.
+  const isResponse = (r: any): r is AxiosResponse =>
+    !!r && !(r instanceof Error) && !axios.isAxiosError(r) && typeof r.status === "number";
+  if (isResponse(res) && res.status >= 200 && res.status < 300) {
     return { success: true, data: res.data as Type };
   }
+
+  // Failure: may be an AxiosError, the normalized Error from axiosInstance
+  // (carries .response), a non-2xx AxiosResponse, or nothing (network).
+  const response: AxiosResponse | undefined = isResponse(res)
+    ? res
+    : ((res as any)?.response as AxiosResponse | undefined);
+
+  if (response?.status === 401) {
+    return { success: false, errorMsg: "Please log in to perform this action." };
+  }
+  if (response?.status === 403) {
+    return { success: false, errorMsg: "You are not authorized to perform this action." };
+  }
+  if (!response) {
+    return {
+      success: false,
+      errorMsg: (res as Error | undefined)?.message || "Network error occurred.",
+    };
+  }
+  const errorMsg =
+    response.data?.friendlyMessage ||
+    response.data?.FriendlyMessage ||
+    response.data?.Message ||
+    (res as Error | undefined)?.message ||
+    "There was an error with the request.";
+  return { success: false, errorMsg };
 }
 
 const fetchDashboardInitialLoad = (
@@ -187,9 +184,13 @@ const getDemoBootstrap = (): Promise<Owner> => {
   return axiosInstance.get(`${URL}/demo/bootstrap`).then((res) => res.data);
 };
 
-const synchronizeAuth = (authUser: User): Promise<Owner> => {
+const synchronizeAuth = (
+  authUser: User,
+  createSeparate = false,
+): Promise<Owner> => {
   return axiosInstance
     .post(`${URL}/dashboard/auth`, authUser, {
+      params: createSeparate ? { createSeparate: true } : undefined,
       headers: {
         "Content-Type": "application/json",
       },
@@ -197,12 +198,18 @@ const synchronizeAuth = (authUser: User): Promise<Owner> => {
     .then((res) => res.data);
 };
 
+// Links the current login (bearer token) with another login the user just proved via popup.
+const linkIdentity = (otherAccessToken: string): Promise<Owner> =>
+  axiosInstance
+    .post(`${URL}/dashboard/link-identity`, { otherAccessToken })
+    .then((res) => res.data);
+
 const getMatchups = (
   year: number,
   auth: string,
 ): Promise<MatchupFormResponse> => {
   return axiosInstance
-    .get(`${URL}/confidence/matchups?year=${year}&user=${auth}`, {
+    .get(`${URL}/confidence/matchups?year=${year}&user=${encodeUserSub(auth)}`, {
       headers: {
         "Content-Type": "application/json",
       },
@@ -242,10 +249,7 @@ const getErrorTest = (): Promise<GenericResponse<string | Type>> => {
     .then((res) => {
       return determineSuccessOrErrorMsg<string>(res);
     })
-    .catch((res) => {
-      console.log("catch");
-      return determineSuccessOrErrorMsg<string>(res.response);
-    });
+    .catch((e) => determineSuccessOrErrorMsg<string>(e));
 };
 
 const getNflTeams = (): Promise<NflTeam[]> => {
@@ -430,6 +434,7 @@ const getHoldoutCandidates = (
       return undefined;
     });
 };
+// Throws on failure so the admin UI doesn't drop owners that weren't saved.
 const setOwnersToPaid = (
   body: number[],
   userSub: string,
@@ -446,10 +451,6 @@ const setOwnersToPaid = (
     )
     .then((res) => {
       return res.data;
-    })
-    .catch(() => {
-      console.log("catch");
-      return undefined;
     });
 };
 
@@ -555,10 +556,7 @@ const submitPicks = (
     .then((res) => {
       return determineSuccessOrErrorMsg<string>(res);
     })
-    .catch((e) => {
-      console.log(e);
-      return determineSuccessOrErrorMsg<string>(e.response);
-    });
+    .catch((e) => determineSuccessOrErrorMsg<string>(e));
 };
 
 const submitProp = (props: Prop[], userSub: string): Promise<Response> => {
@@ -874,6 +872,7 @@ const updateNflTeamWins = () =>
 
 export default {
   synchronizeAuth,
+  linkIdentity,
   getDemoBootstrap,
   getCommunityStats,
   getConfidenceResults,

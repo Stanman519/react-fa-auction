@@ -24,8 +24,6 @@ function pageFromPath(path: string): Page {
   return "other";
 }
 
-const STAN_SUB = "118311468702754688467";
-
 function Wordmark({
   size = "desktop",
   onClick,
@@ -384,7 +382,7 @@ export function MenuBar() {
             leagues={owner.leagues}
             currentLeagueId={currentLeagueId}
             liveAuction={liveAuction}
-            isAdmin={!!user?.sub?.includes(STAN_SUB)}
+            isAdmin={!!owner?.premium}
             user={user}
             onClose={() => setDrawerOpen(false)}
             onNavigate={(p) => {
@@ -858,7 +856,7 @@ export function MenuBar() {
                 </div>
               </div>
             </div>
-            {user?.sub?.includes(STAN_SUB) && (
+            {owner?.premium && (
               <AvatarItem
                 glyph="◈"
                 label="Admin console"
@@ -873,7 +871,7 @@ export function MenuBar() {
               glyph="☕"
               label="Buy me a coffee"
               sub="EXTERNAL"
-              sep={!user?.sub?.includes(STAN_SUB)}
+              sep={!owner?.premium}
               onClick={() => {
                 window.open(
                   "https://www.buymeacoffee.com/ryanstanley",

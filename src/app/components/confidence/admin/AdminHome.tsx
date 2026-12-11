@@ -19,9 +19,12 @@ export function ConfidenceAdminHome() {
   const { owner } = useSelector((state: RootState) => state.profile);
   const { user } = useAuth0();
   const nav = useNavigate();
+  // Admin = premium owner (same flag the API's AdminAuthorizationService checks).
+  // Wait for the profile to load before deciding; the API enforces it regardless.
   useEffect(() => {
-    if (!user || !user.sub?.includes("118311468702754688467")) nav("/");
-  }, []);
+    if (owner && owner.ownerId > 0 && !owner.premium) nav("/");
+  }, [owner]);
+  if (!owner?.premium) return null;
 
   return (
     <Box

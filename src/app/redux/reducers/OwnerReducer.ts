@@ -3,6 +3,8 @@ import { OwnerAction, UPDATE_OWNERS } from "../actions/OwnerActions";
 import { HoldoutDTO, PlayerDTO } from "./FreeAgentReducer";
 
 export default interface Owner {
+  // Another profile has a login with this login's email (e.g. "google-oauth2").
+  duplicateLoginProvider?: string;
   ownerId: number;
   ownername: string;
   password: string;

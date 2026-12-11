@@ -273,7 +273,7 @@ function ConfidenceHome({ isDemo = false }: { isDemo?: boolean }) {
       if (hasGameStarted) {
         setOpenChat(true);
       } else {
-        navigate("/demo");
+        navigate("/demo/confidence");
       }
       return;
     }

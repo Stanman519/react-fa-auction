@@ -52,6 +52,11 @@ axiosInstance.interceptors.response.use(
       error.response?.data?.FriendlyMessage ||
       error.message ||
       "An error occurred.";
-    return Promise.reject(new Error(message));
+    // Keep status/response on the normalized error so callers can still branch on
+    // 401/403/400 (they used to read e.response and get undefined).
+    const normalized: Error & { response?: unknown; status?: number } = new Error(message);
+    normalized.response = error.response;
+    normalized.status = error.response?.status;
+    return Promise.reject(normalized);
   },
 );

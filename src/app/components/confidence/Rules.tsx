@@ -92,8 +92,36 @@ export const Rules = (): JSX.Element => {
           <Typography paragraph>
             • You must pay before the first game starts or you will be disqualified
           </Typography>
+
           <Divider sx={{ my: 2 }} />
 
+          <Typography variant="h6" gutterBottom>
+            Points by Round
+          </Typography>
+          <Typography paragraph>
+            Points carry up through the playoffs, so later games are worth more:
+          </Typography>
+          <Typography paragraph>• Wild Card (6 games): 1–6 points</Typography>
+          <Typography paragraph>• Divisional (4 games): 4–7 points</Typography>
+          <Typography paragraph>• Conference (2 games): 7–8 points</Typography>
+          <Typography paragraph>• Super Bowl: 9 points</Typography>
+          <Typography paragraph>
+            Tiebreaker questions are worth a tenth of a point each.
+          </Typography>
+
+          <Divider sx={{ my: 2 }} />
+
+          <Typography variant="h6" gutterBottom>
+            Entry &amp; Payouts
+          </Typography>
+          <Typography paragraph>• Entry is $10.</Typography>
+          <Typography paragraph>
+            • 1–10 paid entries: winner takes all. 11–20: 70% / 30%. 21–30:
+            65% / 25% / 10%. 31–40: 60% / 25% / 10% / 5%.
+          </Typography>
+          <Typography paragraph>
+            • 41+: same as 31–40, and 5th place gets their $10 back.
+          </Typography>
 
         </Box>
       </DialogContent>

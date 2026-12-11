@@ -9,6 +9,9 @@ export interface LoginState {
   authSynchronized: boolean;
   redirected: string;
   authError?: string;
+  // Set when this NEW login's email matches an existing profile: the user must link
+  // (prove the other login) or opt to create a separate profile. Value = existing provider.
+  linkRequired?: string;
 }
 
 const defaultState: LoginState = {
