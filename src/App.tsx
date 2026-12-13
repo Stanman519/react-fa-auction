@@ -33,6 +33,9 @@ import { OverUnderStandingsSlab } from "./app/components/games/OverUnders/OverUn
 import { LoadingScreen } from "./app/components/LoadingScreen";
 import { DemoGate } from "./app/components/demo/DemoGate";
 import { DemoLayout } from "./app/components/demo/DemoLayout";
+import { MsdJoinPage, MsdPoolsPage } from "./app/components/games/AllSportDraft/MsdPoolsPage";
+import { MsdPoolHome } from "./app/components/games/AllSportDraft/MsdPoolHome";
+import { MsdDraftRoom } from "./app/components/games/AllSportDraft/MsdDraftRoom";
 
 function App() {
   return (
@@ -116,6 +119,10 @@ function AppRoutes() {
           path="/rosters"
           element={<PrivateRoute element={<AuctionRosters />} />}
         />
+        <Route path="/msd" element={<PrivateRoute element={<MsdPoolsPage />} />} />
+        <Route path="/msd/join/:code" element={<PrivateRoute element={<MsdJoinPage />} />} />
+        <Route path="/msd/:poolId" element={<PrivateRoute element={<MsdPoolHome />} />} />
+        <Route path="/msd/:poolId/draft" element={<PrivateRoute element={<MsdDraftRoom />} />} />
         <Route path="/terms-of-service" element={<TermsOfService />} />
         <Route path="/privacy-policy" element={<PrivacyPolicy />} />
       </Routes>

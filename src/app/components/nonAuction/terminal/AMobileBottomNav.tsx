@@ -16,7 +16,7 @@ const HIDE_ON_PATHS = ["/landing", "/auth-callback", "/demo"];
 function activeFromPath(pathname: string): TabId | null {
   if (pathname.startsWith("/auction")) return "auction";
   if (pathname.startsWith("/league-home")) return "league";
-  if (pathname.startsWith("/games")) return "games";
+  if (pathname.startsWith("/games") || pathname.startsWith("/msd")) return "games";
   return null;
 }
 

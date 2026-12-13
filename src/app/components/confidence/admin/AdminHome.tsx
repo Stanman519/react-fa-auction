@@ -13,6 +13,7 @@ import { SalaryCapTrueUpAdmin } from "./SalaryCapTrueUpAdmin";
 import { AuctionPauseAdmin } from "./AuctionPauseAdmin";
 import { OverUnderWinsAdmin } from "./OverUnderWinsAdmin";
 import { MenuBar } from "../../menuBar";
+import { MsdAdmin } from "../../games/AllSportDraft/MsdAdmin";
 import { Box } from "@mui/material";
 
 export function ConfidenceAdminHome() {
@@ -41,6 +42,7 @@ export function ConfidenceAdminHome() {
       <FranchiseTagAdmin />
       <SalaryCapTrueUpAdmin />
       <OverUnderWinsAdmin />
+      <MsdAdmin />
     </Box>
   );
 }

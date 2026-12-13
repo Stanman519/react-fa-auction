@@ -4,6 +4,7 @@ import GamesTile, { GamesTileProps } from "./GamesTile";
 import { useSelector } from "react-redux";
 import { RootState } from "../../redux/reducers/RootReducer";
 import { terminal as T, fontStacks } from "../../../theme";
+import { MSD_GAME_NAME, MSD_ROUTE } from "./AllSportDraft/msdUtils";
 
 function GamesHome({ isDemo = false }: { isDemo?: boolean }) {
   const navigate = useNavigate();
@@ -11,6 +12,9 @@ function GamesHome({ isDemo = false }: { isDemo?: boolean }) {
   const hasActiveOverUnderPool = profile.owner?.pools?.some(
     (p) => p.type === "over-under-wins",
   );
+  // Pool membership comes from owner.pools (type "all-sport-draft"); admins can always get in to manage.
+  const hasDraftPool =
+    profile.owner?.premium || profile.owner?.pools?.some((p) => p.type === "all-sport-draft");
   const THA_GAMES: GamesTileProps[] = [
     {
       altTitle: "Over/Unders Game",
@@ -19,6 +23,14 @@ function GamesHome({ isDemo = false }: { isDemo?: boolean }) {
       tooltip:
         "Available in the pre-season. Choose if teams will beat their expectations.",
       imgFile: process.env.PUBLIC_URL + "/over_unders_logo.png",
+    },
+    {
+      altTitle: MSD_GAME_NAME,
+      disabled: !hasDraftPool,
+      onClick: () => navigate(MSD_ROUTE),
+      tooltip:
+        "Snake-draft teams across 10 sports with your friends. Score when they go deep in the playoffs.",
+      imgFile: process.env.PUBLIC_URL + "/all_sport_draft_logo.svg",
     },
     {
       altTitle: "Playoff Confidence Game",

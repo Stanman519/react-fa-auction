@@ -20,7 +20,7 @@ function pageFromPath(path: string): Page {
   if (path === "/league-home") return "league-home";
   if (path === "/rosters") return "rosters";
   if (path === "/auction") return "auction";
-  if (path === "/games") return "games";
+  if (path === "/games" || path.startsWith("/msd")) return "games";
   return "other";
 }
 
