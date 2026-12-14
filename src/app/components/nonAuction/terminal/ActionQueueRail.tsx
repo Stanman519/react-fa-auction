@@ -4,6 +4,7 @@ import { RootState } from "../../../store";
 import { A, dfs } from "./tokens";
 import TLabel from "./TLabel";
 import TActionButton from "./TActionButton";
+import { recentMoveText } from "./recentMoveText";
 
 type ActionKind = "HOLDOUT" | "TAG" | "WAIVER" | "BUYOUT";
 
@@ -145,12 +146,7 @@ export default function ActionQueueRail({ onNavigateTab }: Props) {
     ownerList.find((o) => o.franchiseId === franchiseId)?.team ??
     `#${franchiseId}`;
 
-  const moveText = (t: (typeof recentMoves)[number]) => {
-    if (t.action === "DROP") return `cut ${t.playerName}`;
-    const salary = t.salary != null ? `$${t.salary}M` : "—";
-    const yrs = t.years != null ? `${t.years}YR` : "—";
-    return `signed ${t.playerName} · ${salary} × ${yrs}`;
-  };
+  const moveText = (t: (typeof recentMoves)[number]) => recentMoveText(t);
 
   const moveAge = (timestamp: Date | string) => {
     const ms = Date.now() - new Date(timestamp).getTime();

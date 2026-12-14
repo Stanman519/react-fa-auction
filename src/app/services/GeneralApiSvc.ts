@@ -158,10 +158,22 @@ const getDeadCapAndTransactions = (
     });
 };
 
+export type RecentMoveKind =
+  | "SIGN"
+  | "CUT"
+  | "IR_ON"
+  | "IR_OFF"
+  | "TAXI_ON"
+  | "TAXI_OFF"
+  | "TRADE_IN"
+  | "TRADE_OUT";
+
 export interface RecentMove {
   timestamp: string;
   franchiseId: number;
   action: "ADD" | "DROP";
+  /** What happened; IR/taxi moves are not signings or cuts. Missing on older API builds. */
+  kind?: RecentMoveKind;
   mflPlayerId: number;
   playerName: string;
   position: string;
