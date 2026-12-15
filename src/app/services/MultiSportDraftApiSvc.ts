@@ -5,6 +5,7 @@ import {
   DraftState,
   FieldCompetitor,
   GolfLeaderboard,
+  OddsRefreshResult,
   OwnerSearchResult,
   PoolHome,
   PoolSettingsRequest,
@@ -86,6 +87,8 @@ const MsdApi = {
   template: (year: number) => get<TemplateEntry[]>(`/admin/templates/${year}`),
   setTemplate: (year: number, entries: { sportLeagueId: number; seasonId: number; minPicks: number; remove?: boolean }[]) =>
     put(`/admin/templates/${year}`, entries),
+
+  refreshOdds: (year: number, overwriteManual: boolean) => post<OddsRefreshResult>("/admin/odds/refresh", { year, overwriteManual }),
 
   // Admin: results
   setElimination: (seasonId: number, competitorId: number, body: { roundId?: number | null; isChampion: boolean; decidedOn: string }) =>

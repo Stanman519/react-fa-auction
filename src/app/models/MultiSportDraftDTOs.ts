@@ -313,3 +313,22 @@ export interface OwnerSearchResult {
   displayName: string;
   avatar?: string;
 }
+
+// Admin: odds refresh (ESPN futures first, The Odds API fallback; MLS has no feed)
+export interface OddsRefreshLeague {
+  code: string;
+  season: string;
+  source: string | null;
+  updated: number;
+  cleared: number;
+  keptManual: number;
+  fieldSize: number;
+  unmatched: string[];
+  note: string | null;
+}
+export interface OddsRefreshResult {
+  leagues: OddsRefreshLeague[];
+  oddsApiConfigured: boolean;
+  oddsApiCreditsRemaining: number | null;
+  refreshedAt: string;
+}

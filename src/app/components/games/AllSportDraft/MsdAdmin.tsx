@@ -2,7 +2,7 @@ import { Box } from "@mui/material";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import MsdApi from "../../../services/MultiSportDraftApiSvc";
-import { Catalog, FieldCompetitor, SeasonDetail, SeasonStatus } from "../../../models/MultiSportDraftDTOs";
+import { Catalog, FieldCompetitor, OddsRefreshResult, SeasonDetail, SeasonStatus } from "../../../models/MultiSportDraftDTOs";
 import { A, dfs } from "../../nonAuction/terminal/tokens";
 import { TActionButton, TLabel, TPanel } from "../../nonAuction/terminal";
 import { ErrorLine, LeagueChip, SectionTitle, TInput, TSelect, useAction, useLoad } from "./msdUi";
@@ -21,6 +21,7 @@ export function MsdAdmin() {
       {open && (
         <Box sx={{ display: "flex", flexDirection: "column", gap: 2, mt: 2 }}>
           <PoolsAdmin />
+          <OddsAdmin />
           <SeasonsAdmin />
           <TemplateAdmin />
         </Box>
@@ -658,6 +659,72 @@ function EventsEditor({ det, run, busy }: { det: SeasonDetail; run: Run; busy: b
         </TActionButton>
       </Box>
     </Box>
+  );
+}
+
+/** One button: pull title odds for every sport in the year's template. Autopick + the draft room's odds column use them. */
+function OddsAdmin() {
+  const [year, setYear] = useState(new Date().getFullYear() + (new Date().getMonth() >= 2 ? 1 : 0));
+  const [overwrite, setOverwrite] = useState(false);
+  const [res, setRes] = useState<OddsRefreshResult | null>(null);
+  const act = useAction();
+  const refresh = async () => {
+    const r = await act.run(() => MsdApi.refreshOdds(year, overwrite));
+    if (r) setRes(r);
+  };
+  const sourceLabel = (s: string | null) => (s == null ? "—" : s === "espn" ? "ESPN" : s.startsWith("the-odds-api") ? "ODDS API" : s.toUpperCase());
+
+  return (
+    <TPanel nested>
+      <SectionTitle
+        right={
+          <Box sx={{ display: "flex", gap: 1, alignItems: "center" }}>
+            <TInput type="number" value={year} onChange={(e) => setYear(Number(e.target.value))} style={{ width: 80 }} title="Template year" />
+            <TActionButton dense disabled={act.busy} onClick={refresh}>
+              {act.busy ? "Refreshing…" : "Refresh odds"}
+            </TActionButton>
+          </Box>
+        }
+      >
+        Title odds
+      </SectionTitle>
+      <TLabel size={10}>
+        <input type="checkbox" checked={overwrite} onChange={(e) => setOverwrite(e.target.checked)} /> overwrite odds typed by hand
+      </TLabel>
+      <ErrorLine error={act.error} />
+      {res && (
+        <Box sx={{ mt: 1, fontFamily: A.mono, fontSize: dfs(12) }}>
+          {res.leagues.map((l) => (
+            <Box key={l.code} sx={{ py: 0.6, borderBottom: `1px solid ${A.line}` }}>
+              <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap" }}>
+                <LeagueChip code={l.code} sx={{ minWidth: 44, textAlign: "center" }} />
+                <Box sx={{ minWidth: 70, color: l.source ? A.lime : A.textDim }}>{sourceLabel(l.source)}</Box>
+                {l.source ? (
+                  <Box sx={{ color: A.text }}>
+                    {l.updated}/{l.fieldSize} priced
+                    {l.cleared > 0 && <span style={{ color: A.textDim }}> · {l.cleared} cleared</span>}
+                    {l.keptManual > 0 && <span style={{ color: A.textDim }}> · {l.keptManual} manual kept</span>}
+                  </Box>
+                ) : (
+                  <Box sx={{ color: A.textDim }}>{l.note}</Box>
+                )}
+              </Box>
+              {l.unmatched.length > 0 && (
+                <Box sx={{ color: A.textDim, fontSize: dfs(10), mt: 0.3, pl: 0.5 }} title="Priced by the feed but not found in this season's field">
+                  not in field: {l.unmatched.join(", ")}
+                </Box>
+              )}
+            </Box>
+          ))}
+          <Box sx={{ mt: 1, color: A.textDim, fontSize: dfs(10) }}>
+            {res.oddsApiConfigured
+              ? `Odds API credits left: ${res.oddsApiCreditsRemaining ?? "?"} / 500 a month`
+              : "Odds API key not set (OddsApi__ApiKey). ESPN-only."}{" "}
+            · {new Date(res.refreshedAt).toLocaleString()}
+          </Box>
+        </Box>
+      )}
+    </TPanel>
   );
 }
 
