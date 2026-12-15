@@ -18,6 +18,7 @@ import SendIcon from "@mui/icons-material/Send";
 import InSeasonOUTeamRow from "./InSeasonOUTeamRow";
 import { OverUnderPick } from "../../../services/GeneralApiSvc";
 import OverUnderStickyBar from "./OverUnderStickyBar";
+import OverUnderStandingsPeek from "./OverUnderStandingsPeek";
 import { terminal as T, fontStacks } from "../../../../theme";
 import { REQUIRED_DOUBLES, REQUIRED_PICKS } from "./pickStatus";
 
@@ -93,6 +94,7 @@ function OverUnderHome({ isDemo = false }: { isDemo?: boolean }) {
       <MenuBar />
       <OverUnderRules />
       <OverUnderStickyBar isPreseason={isPreseason} />
+      {!isPreseason && <OverUnderStandingsPeek />}
 
       <Box
         sx={{

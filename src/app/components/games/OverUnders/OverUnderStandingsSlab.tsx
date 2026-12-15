@@ -1,46 +1,19 @@
 import { Box, Drawer } from "@mui/material";
 import { useSelector, useDispatch } from "react-redux";
-import { useMemo } from "react";
 import { updateUI } from "../../../redux/actions/UiActions";
 import { RootState } from "../../../redux/reducers/RootReducer";
 import StandingsRow, { STANDINGS_COLUMNS } from "./StandingsRow";
-import { buildLineSides, PickTally, tallyPicks } from "./pickStatus";
+import { useOuStandings } from "./useOuStandings";
 import { terminal as T, fontStacks } from "../../../../theme";
 
 export const OverUnderStandingsSlab = (): JSX.Element => {
-  const users = useSelector((state: RootState) => state.overUnders.otherUsers);
   const dispatch = useDispatch();
   const openSlab = useSelector(
     (state: RootState) => state.ui.modal === "ou-standings",
   );
-  const { franchiseWinTotals } = useSelector(
-    (state: RootState) => state.overUnders,
-  );
+  const ranked = useOuStandings();
 
   const close = () => dispatch(updateUI({ modal: undefined }));
-
-  const ranked = useMemo(() => {
-    const lines = franchiseWinTotals.map((f) => ({
-      id: f.id,
-      overUnder: f.overUnder,
-      realWins: f.realWins,
-      gamesRemaining: f.gamesRemaining,
-    }));
-    const sides = buildLineSides(users.flatMap((u) => u.picks ?? []));
-    return users
-      .map((u) => ({
-        user: u,
-        tally: tallyPicks(u.picks ?? [], lines, sides, users.length),
-      }))
-      .sort(
-        (a, b) =>
-          // wins are implied by pts − doublesHit, so they add nothing here
-          b.tally.pts - a.tally.pts ||
-          b.tally.doublesHit - a.tally.doublesHit ||
-          b.tally.contrarian - a.tally.contrarian ||
-          a.user.owner.displayName.localeCompare(b.user.owner.displayName),
-      );
-  }, [users, franchiseWinTotals]);
 
   const header = (text: string, align: "left" | "right" = "left") => (
     <span
@@ -130,13 +103,8 @@ export const OverUnderStandingsSlab = (): JSX.Element => {
         </Box>
 
         <Box sx={{ overflowY: "auto", height: "calc(100% - 92px)" }}>
-          {ranked.map(({ user, tally }, i) => (
-            <StandingsRow
-              key={user.id}
-              user={user}
-              rank={i + 1}
-              tally={tally as PickTally}
-            />
+          {ranked.map(({ user, tally, rank }) => (
+            <StandingsRow key={user.id} user={user} rank={rank} tally={tally} />
           ))}
         </Box>
 

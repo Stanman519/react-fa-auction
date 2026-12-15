@@ -30,12 +30,16 @@ function OuBarButton({
   label: text,
   onClick,
   hasUnread,
+  highlight,
 }: {
   glyph: string;
   label: string;
   onClick: () => void;
   hasUnread?: boolean;
+  /** Primary action: lime and always labelled, even on phones. */
+  highlight?: boolean;
 }) {
+  const rest = highlight ? T.lime : T.textDim;
   return (
     <div
       onClick={onClick}
@@ -46,7 +50,7 @@ function OuBarButton({
         alignItems: "center",
         gap: 6,
         borderLeft: `1px solid ${T.line}`,
-        color: T.textDim,
+        color: rest,
         fontFamily: fontStacks.sans,
         fontSize: 12,
         fontWeight: 600,
@@ -54,7 +58,7 @@ function OuBarButton({
         whiteSpace: "nowrap",
       }}
       onMouseEnter={(e) => (e.currentTarget.style.color = T.text)}
-      onMouseLeave={(e) => (e.currentTarget.style.color = T.textDim)}
+      onMouseLeave={(e) => (e.currentTarget.style.color = rest)}
     >
       <span style={{ position: "relative", fontFamily: fontStacks.mono, fontSize: 13 }}>
         {glyph}
@@ -442,7 +446,8 @@ export const OverUnderStickyBar = ({
           <div style={{ display: "flex", alignItems: "center", flexShrink: 0 }}>
             <OuBarButton
               glyph="◧"
-              label={isMobile ? "" : "RESULTS"}
+              label={isMobile && isPreseason ? "" : "RESULTS"}
+              highlight={!isPreseason}
               onClick={() => dispatch(updateUI({ modal: "ou-standings" }))}
             />
             <OuBarButton
